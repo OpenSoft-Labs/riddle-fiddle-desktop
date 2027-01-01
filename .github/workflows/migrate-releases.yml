@@ -1,0 +1,29 @@
+name: Copy earlier releases from the old repository
+# One-time job. Copies the desktop releases v0.2.0 - v0.3.2 (notes, installers and update files) from the old repository into this one.
+# Safe to re-run: releases that already exist here are skipped.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/migrate-releases.yml']
+permissions:
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      OLD: OpenSoft-Labs/riddle-fiddle
+    steps:
+      - name: Copy releases
+        run: |
+          for tag in v0.2.0 v0.2.1 v0.2.3 v0.2.4 v0.2.5 v0.2.6 v0.2.7 v0.2.8 v0.2.9 v0.2.10 v0.3.0 v0.3.1 v0.3.2; do
+            if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "$tag already here"; continue; fi
+            rm -rf "rel/$tag"; mkdir -p "rel/$tag"
+            gh release download "$tag" -R "$OLD" -D "rel/$tag"
+            gh release view "$tag" -R "$OLD" --json body,isPrerelease --jq '.body' > "rel/$tag/notes.md"
+            pre=$(gh release view "$tag" -R "$OLD" --json isPrerelease --jq '.isPrerelease')
+            flag=""; [ "$pre" = "true" ] && flag="--prerelease"
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --notes-file "rel/$tag/notes.md" $flag
+            find "rel/$tag" -type f ! -name notes.md -print0 | xargs -0 gh release upload "$tag" -R "$GITHUB_REPOSITORY"
+            echo "copied $tag"
+          done
