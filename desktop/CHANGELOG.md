@@ -1,5 +1,8 @@
 # Desktop changelog
 
+## v0.3.4
+- Same as 0.3.3 (updates now come from the OpenSoft Labs release page), re-published with the macOS installer included.
+
 ## v0.3.3
 - Updates now come from the new OpenSoft Labs release page (github.com/OpenSoft-Labs/riddle-fiddle-desktop). Nothing else changes.
 
